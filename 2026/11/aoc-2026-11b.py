@@ -56,10 +56,10 @@ def compact_ranges(ranges):
     return compact
 
 
-def range_add_mul(add, mul, range_):
-    # First add
-    range_ = (range_[0] + add, range_[1] + add)
-    # Then multiply
+def range_inverse(add, mul, range_):
+    # First subtract, then multiply because the
+    # original operation was multiply then add
+    range_ = (range_[0] - add, range_[1] - add)
     if mul == 1:
         return range_
     elif mul == -1:
@@ -83,13 +83,13 @@ for mul, add, condition in rules[::-1]:
     for range_ in ranges:
         if condition is None:
             # No condition, just apply the inverse operation
-            inverse_range = range_add_mul(-add, mul, range_)
+            inverse_range = range_inverse(add, mul, range_)
             new_ranges.append(inverse_range)
         else:
             boundary = condition[1]
             # Case 1: the condition is true
             # First apply the inverse add and multiply
-            inverse_range = range_add_mul(-add, mul, range_)
+            inverse_range = range_inverse(add, mul, range_)
             # Then limit the range according to the condition boundary
             true_range = range_limit(condition[0], boundary, inverse_range)
             new_ranges.append(true_range)
