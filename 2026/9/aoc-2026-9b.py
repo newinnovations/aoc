@@ -167,6 +167,11 @@ def has_internal_loop(grid, placed):
 
 # Find a unique solution for the given group of unsolved cells
 # If there are multiple solutions, we detect that and return None
+#
+# It is only a valid solution if there are no internal loops.
+# We need to check if any of the placed cells introduces an
+# internal loop. In the previous version we did it after placing all
+# cells, but now we check incrementally during backtracking.
 def find_unique_solution(grid, unsolved):
     solutions = []
 
@@ -177,13 +182,8 @@ def find_unique_solution(grid, unsolved):
 
         # Base case: all cells placed
         if not remaining:
-            # It is only a valid solution if there are no internal loops.
-            # We need to check if any of the placed cells introduces an
-            # internal loop. `unsolved` is the same as the placed cells
-            # for this group because everything is placed during backtracking
-            if not has_internal_loop(grid, unsolved):
-                # Save a snapshot of the grid before backtracking erases it
-                solutions.append([row[:] for row in grid])
+            # Save a snapshot of the grid before backtracking erases it
+            solutions.append([row[:] for row in grid])
             return
 
         # 1. MRV Heuristic: choose the cell with the fewest options first.
@@ -193,16 +193,20 @@ def find_unique_solution(grid, unsolved):
         # 2. Try each option for the chosen cell and recurse
         for option in min_options:
             placed = try_cell(remaining, r, c, option)
-            if placed:
+
+            # `placed` is never empty, so no need to check if it's empty
+
+            if not has_internal_loop(grid, placed):
+                # Only explore further if no internal loop was detected
                 backtrack(remaining - placed)
 
-                # 3. Always backtrack to explore other branches (or clean up)
-                for r2, c2 in placed:
-                    grid[r2][c2] = "."
+            # 3. Always backtrack to explore other branches (or clean up)
+            for r2, c2 in placed:
+                grid[r2][c2] = "."
 
-                # Stop checking remaining options if we already found multiple solutions
-                if len(solutions) > 1:
-                    return
+            # Stop checking remaining options if we already found multiple solutions
+            if len(solutions) > 1:
+                return
 
     backtrack(unsolved)
 
